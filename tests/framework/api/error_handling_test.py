@@ -3,6 +3,7 @@ from http import HTTPStatus
 
 import pytest
 from fastapi import FastAPI
+from loguru import logger
 from starlette.requests import Request
 
 from baseline_common.framework.api.error_handling import (
@@ -57,6 +58,18 @@ class TestExceptionHandlerMiddleware:
         answer = self.answer(ExceptionHandlerMiddleware, KeyError("client 42"))
 
         assert answer == [500, {"error": "Erreur interne du serveur."}]
+
+    def test__when_an_exception_is_unknown__returns_a_log_line_without_its_message(self) -> None:
+        """The log names the class only; the message and the traceback, maybe data, stay out."""
+        lines: list[str] = []
+        sink = logger.add(lines.append, format="{message}")
+
+        try:
+            self.answer(ExceptionHandlerMiddleware, KeyError("client 42"))
+        finally:
+            logger.remove(sink)
+
+        assert lines == ["Unhandled KeyError during request processing.\n"]
 
     def test__when_a_subclass_adds_an_exception__returns_its_own_and_the_framework_s(self) -> None:
         """An API adds rows to ``ERRORS``; the framework's stay."""

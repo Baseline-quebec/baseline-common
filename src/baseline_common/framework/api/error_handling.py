@@ -50,7 +50,7 @@ class ExceptionHandlerMiddleware(BaseHTTPMiddleware):
     INTERNAL: ClassVar[ErrorResponse] = ErrorResponse(
         status_code=HTTPStatus.INTERNAL_SERVER_ERROR, error="Erreur interne du serveur."
     )
-    """The answer to any other exception, its cause kept in the log."""
+    """The answer to any other exception; only its class is logged to avoid exposing data."""
 
     @override
     async def dispatch(
@@ -85,7 +85,7 @@ class ExceptionHandlerMiddleware(BaseHTTPMiddleware):
                 logger.warning("A request ended on {}.", ancestor.__name__)
                 return known.response()
 
-        logger.opt(exception=error).error("Unhandled exception during request processing.")
+        logger.error("Unhandled {} during request processing.", type(error).__name__)
         return self.INTERNAL.response()
 
 
